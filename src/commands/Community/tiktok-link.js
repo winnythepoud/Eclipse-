@@ -209,11 +209,9 @@ export default defineSlashCommand({
             .setTitle('TIKTOK ALERT!')
             .setDescription(
                 'New TikTok video from one of our **Content Creators**!\n' +
-                'Check it out by clicking the button below!'
-            )
-            .setFooter({
-                text: "Stay updated with our community's content creators!",
-            });
+                'Check it out by clicking the button below!\n\n' +
+                '-# Stay updated with our community\'s content creators!'
+            );
 
         if (tiktokLogo) {
             alertEmbed.setThumbnail('attachment://tiktok-logo.png');
