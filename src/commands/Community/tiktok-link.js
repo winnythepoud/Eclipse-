@@ -1,4 +1,4 @@
-import { SlashCommandBuilder, MessageFlags, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
+import { SlashCommandBuilder, MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { defineSlashCommand } from '../../utils/commandPipeline.js';
 import { replyUserError, ErrorTypes, createError } from '../../utils/errorHandler.js';
 
@@ -102,27 +102,40 @@ export default defineSlashCommand({
         // Use the submitting member's Discord username in the announcement.
         const creatorUsername = interaction.user.username;
 
-        // Build the requested TikTok alert embed.
-        const submissionEmbed = new EmbedBuilder()
-            .setColor('#F28C28')
-            .setTitle('TIKTOK ALERT')
-            .setDescription(
-                `## New tiktok video by @${creatorUsername}. Check it out using the button below!\n\n` +
-                "Stay updated with our community's content creators!"
+        // Try to retrieve the TikTok video's cover image through TikTok's oEmbed endpoint.
+        // If TikTok does not provide a cover, the announcement still sends normally.
+        let coverImageUrl = null;
+        try {
+            const oEmbedResponse = await fetch(
+                `https://www.tiktok.com/oembed?url=${encodeURIComponent(tiktokURL.toString())}`
             );
+
+            if (oEmbedResponse.ok) {
+                const oEmbedData = await oEmbedResponse.json();
+                if (typeof oEmbedData.thumbnail_url === 'string') {
+                    coverImageUrl = oEmbedData.thumbnail_url;
+                }
+            }
+        } catch (error) {
+            // Cover retrieval is optional; do not block the TikTok announcement.
+            logger?.warn?.('Could not retrieve TikTok cover image:', error);
+        }
 
         // Add a button that opens the submitted TikTok URL.
         const watchButton = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
-                .setLabel('↗ CLIKE HERE')
+                .setLabel('↗ WATCH HERE')
                 .setStyle(ButtonStyle.Link)
                 .setURL(tiktokURL.toString())
         );
 
-        // Ping both the notification role and the creator above the embed.
+        // Send a plain-text announcement with spacing, real pings, and the optional cover image.
         await submissionChannel.send({
-            content: `<@&${NOTIFICATION_ROLE_ID}> <@${interaction.user.id}>`,
-            embeds: [submissionEmbed],
+            content:
+                `<@&${NOTIFICATION_ROLE_ID}> <@${interaction.user.id}>\n\n` +
+                `New TikTok video from **@${creatorUsername}**. Check it out using the button below!\n\n` +
+                `-# Stay updated with our community's content creators!`,
+            files: coverImageUrl ? [coverImageUrl] : [],
             components: [watchButton],
             allowedMentions: {
                 parse: [],
