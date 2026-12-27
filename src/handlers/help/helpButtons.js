@@ -1,7 +1,7 @@
 import { createEmbed } from '../../utils/embeds.js';
 import { createAllCommandsMenu } from './helpSelectMenus.js';
 import { createInitialHelpMenu } from '../../commands/Core/help.js';
-import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } from 'discord.js';
+import { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle } from 'discord.js';
 import { logger } from '../../utils/logger.js';
 
 const BACK_BUTTON_ID = "help-back-to-main";
@@ -39,37 +39,43 @@ export const helpBackButton = {
 
 export const helpBugReportButton = {
     name: BUG_REPORT_BUTTON_ID,
-    async execute(interaction, client) {
-        const githubButton = new ButtonBuilder()
-            .setLabel('🐛 Report Bug on GitHub')
-            .setStyle(ButtonStyle.Link)
-            .setURL('https://github.com/codebymitch/TitanBot/issues');
+    async execute(interaction) {
+        const modal = new ModalBuilder()
+            .setCustomId('help_bug_report_modal')
+            .setTitle('Submit a Bug Report');
 
-        const bugRow = new ActionRowBuilder().addComponents(githubButton);
+        const titleInput = new TextInputBuilder()
+            .setCustomId('bug_title')
+            .setLabel('Bug title')
+            .setStyle(TextInputStyle.Short)
+            .setMaxLength(100)
+            .setRequired(true)
+            .setPlaceholder('Briefly describe the issue');
 
-        const bugReportEmbed = createEmbed({
-            title: '🐛 Bug Report',
-            description: 'Found a bug? Please report it on our GitHub Issues page!\n\n' +
-                '**When reporting a bug, please include:**\n' +
-                '• 📝 Detailed description of the issue\n' +
-                '• 📋 Steps to reproduce the problem\n' +
-                '• 📸 Screenshots if applicable\n' +
-                '• 💻 Your bot version and environment\n\n' +
-                'This helps us fix issues faster and more effectively!',
-            color: 'error'
-        });
-        bugReportEmbed.setFooter({
-            text: 'TitanBot Bug Reporting System',
-            iconURL: client.user.displayAvatarURL()
-        });
-        bugReportEmbed.setTimestamp();
+        const descriptionInput = new TextInputBuilder()
+            .setCustomId('bug_description')
+            .setLabel('Description')
+            .setStyle(TextInputStyle.Paragraph)
+            .setMaxLength(1800)
+            .setRequired(true)
+            .setPlaceholder('What happened? Include steps to reproduce if possible.');
 
-        await interaction.reply({
-            embeds: [bugReportEmbed],
-            components: [bugRow],
-            flags: MessageFlags.Ephemeral
-        });
-    },
+        const screenshotInput = new TextInputBuilder()
+            .setCustomId('bug_screenshot')
+            .setLabel('Screenshot URL (optional)')
+            .setStyle(TextInputStyle.Short)
+            .setMaxLength(500)
+            .setRequired(false)
+            .setPlaceholder('Paste an image link, if available');
+
+        modal.addComponents(
+            new ActionRowBuilder().addComponents(titleInput),
+            new ActionRowBuilder().addComponents(descriptionInput),
+            new ActionRowBuilder().addComponents(screenshotInput),
+        );
+
+        await interaction.showModal(modal);
+    }
 };
 
 function getPaginationInfo(components) {
