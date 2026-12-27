@@ -10,6 +10,29 @@ const __dirname = path.dirname(__filename);
 const MAX_COMMANDS = 100;
 const COMMAND_COUNT_WARN_THRESHOLD = 90;
 
+const DISABLED_COMMAND_CATEGORIES = new Set([
+    "moderation",
+    "jointocreate",
+    "leveling",
+    "reaction_roles",
+    "ticket",
+    "verification",
+    "welcome",
+    "utility",
+]);
+
+function isDisabledCommandFile(filePath) {
+    const normalized = filePath.replace(/\\\\/g, "/");
+    const category = path.basename(path.dirname(normalized)).toLowerCase();
+    const commandName = path.basename(normalized, ".js").toLowerCase();
+
+    if (DISABLED_COMMAND_CATEGORIES.has(category)) {
+        return !(category === "utility" && commandName === "firstmsg");
+    }
+
+    return category === "economy" && commandName === "slut";
+}
+
 function getSubcommandInfo(commandData) {
     const subcommands = [];
     
@@ -55,12 +78,13 @@ export async function loadCommands(client) {
     client.commands = new Collection();
     const commandsPath = path.join(__dirname, '../../commands');
     const commandFiles = await getAllFiles(commandsPath);
+    const enabledCommandFiles = commandFiles.filter((filePath) => !isDisabledCommandFile(filePath));
     
-    logger.info(`Found ${commandFiles.length} command files to load`);
+    logger.info(`Found ${enabledCommandFiles.length} enabled command files to load (${commandFiles.length - enabledCommandFiles.length} disabled)`);
     
     const uniqueCommandNames = new Set();
     
-    for (const filePath of commandFiles) {
+    for (const filePath of enabledCommandFiles) {
         try {
             const normalizedPath = filePath.replace(/\\/g, '/');
             
