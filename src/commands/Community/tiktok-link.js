@@ -109,14 +109,14 @@ export default defineSlashCommand({
 
         // Build the TikTok alert embed with a PNG TikTok logo thumbnail.
         const alertEmbed = new EmbedBuilder()
-            .setColor(0xFFCC80)
+            .setColor(0xFF6700)
             .setTitle('TIKTOK ALERT!')
             .setDescription(
-                'New TikTok video from one of our Content Creators!\\n' +
-                'Check it out by clicking the button below!\\n\\n' +
+                'New TikTok video from one of our Content Creators!\n' +
+                'Check it out by clicking the button below!\n\n' +
                 "Stay updated with our community's content creators!"
             )
-            .setThumbnail('https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/TikTok_logo.svg/512px-TikTok_logo.svg.png');
+            .setThumbnail('https://icons.iconarchive.com/icons/simpleicons-team/simple/128/tiktok-icon.png');
 
         await submissionChannel.send({
             content: `<@&${NOTIFICATION_ROLE_ID}>`,
