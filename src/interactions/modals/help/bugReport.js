@@ -12,14 +12,6 @@ export default {
         const description = interaction.fields.getTextInputValue('bug_description').trim();
         const screenshotUrl = interaction.fields.getTextInputValue('bug_screenshot')?.trim();
 
-        if (interaction.guildId !== REPORT_GUILD_ID) {
-            await interaction.reply({
-                content: 'Bug reports can only be submitted from the designated server.',
-                flags: MessageFlags.Ephemeral,
-            });
-            return;
-        }
-
         let screenshot;
         if (screenshotUrl) {
             try {
