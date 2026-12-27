@@ -177,7 +177,7 @@ export default defineSlashCommand({
         // Download TikTok's site icon and attach it, avoiding remote SVG thumbnail issues.
         try {
             const logoResponse = await fetch(
-                'https://www.google.com/s2/favicons?domain=www.tiktok.com&sz=128',
+                'https://www.google.com/s2/favicons?domain=www.tiktok.com&sz=256',
                 {
                     headers: { 'User-Agent': 'Mozilla/5.0' },
                     signal: AbortSignal.timeout(10000),
@@ -208,10 +208,12 @@ export default defineSlashCommand({
             .setColor(0xFF6700)
             .setTitle('TIKTOK ALERT!')
             .setDescription(
-                '### New TikTok video from one of our **Content Creators**!\n' +
+                '### New TikTok video from one of our **Content** **Creator**s!\n' +
                 '### Check it out by clicking the button below!'
             )
             .setFooter({
+                text: "Stay updated with our community's content creators!",
+            });
                 text: "Stay updated with our community's content creators!",
             });
 
