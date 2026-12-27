@@ -99,30 +99,27 @@ export default defineSlashCommand({
             );
         }
 
-        // Use the submitting member's Discord username as the creator label.
+        // Use the submitting member's Discord username in the announcement.
         const creatorUsername = interaction.user.username;
 
-        // Build the orange TikTok social alert embed.
+        // Build the requested TikTok alert embed.
         const submissionEmbed = new EmbedBuilder()
             .setColor('#F28C28')
-            .setTitle('TIKTOK SOCIAL ALERT')
+            .setTitle('TIKTOK ALERT')
             .setDescription(
-                `New TikTok from **@${creatorUsername}**!\n\n` +
-                `New TikTok video by **${creatorUsername}**. Check it out using the button below.\n\n` +
-                '━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
-            )
-            .setFooter({ text: "Stay updated with our community's content creators!" })
-            .setTimestamp();
+                `## New tiktok video by @${creatorUsername}. Check it out using the button below!\n\n` +
+                "Stay updated with our community's content creators!"
+            );
 
-        // Add a clickable link button that opens the submitted TikTok URL.
+        // Add a button that opens the submitted TikTok URL.
         const watchButton = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
-                .setLabel('WATCH HERE')
+                .setLabel('↗ CLIKE HERE')
                 .setStyle(ButtonStyle.Link)
                 .setURL(tiktokURL.toString())
         );
 
-        // Keep the notification role ping visible above the embed.
+        // Ping both the notification role and the creator above the embed.
         await submissionChannel.send({
             content: `<@&${NOTIFICATION_ROLE_ID}> <@${interaction.user.id}>`,
             embeds: [submissionEmbed],
