@@ -208,8 +208,8 @@ export default defineSlashCommand({
             .setColor(0xFF6700)
             .setTitle('TIKTOK ALERT!')
             .setDescription(
-                '### New TikTok video from one of our **Content Creators**!\n' +
-                '### Check it out by clicking the button below!'
+                'New TikTok video from one of our **Content Creators**!\n' +
+                'Check it out by clicking the button below!'
             )
             .setFooter({
                 text: "Stay updated with our community's content creators!",
