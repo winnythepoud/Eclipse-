@@ -58,13 +58,27 @@ export async function createInitialHelpMenu(client) {
         .map((dirent) => dirent.name)
         .sort();
 
+    const hiddenHelpCategories = new Set([
+        "moderation",
+        "jointocreate",
+        "leveling",
+        "reactionroles",
+        "ticket",
+        "verification",
+        "welcome",
+    ]);
+
+    const visibleCategoryDirs = categoryDirs.filter((category) =>
+        !hiddenHelpCategories.has(formatCategoryName(category).replace(/\\s+/g, "").toLowerCase())
+    );
+
     const options = [
         {
             label: "📋 All Commands",
             description: "Browse every available command in a single list",
             value: ALL_COMMANDS_ID,
         },
-        ...categoryDirs.map((category) => {
+        ...visibleCategoryDirs.map((category) => {
             const categoryName = formatCategoryName(category);
             const icon = CATEGORY_ICONS[categoryName] || "🔍";
             return {
