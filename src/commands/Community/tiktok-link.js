@@ -106,7 +106,7 @@ export default defineSlashCommand({
 
         try {
             const tikwmResponse = await fetch(
-                \`https://www.tikwm.com/api/?url=\${encodeURIComponent(tiktokURL.toString())}\`,
+                `https://www.tikwm.com/api/?url=${encodeURIComponent(tiktokURL.toString())}`,
                 {
                     headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json' },
                     signal: AbortSignal.timeout(15000),
@@ -130,7 +130,7 @@ export default defineSlashCommand({
         if (!coverUrl) {
             try {
                 const oEmbedResponse = await fetch(
-                    \`https://www.tiktok.com/oembed?url=\${encodeURIComponent(tiktokURL.toString())}\`,
+                    `https://www.tiktok.com/oembed?url=${encodeURIComponent(tiktokURL.toString())}`,
                     {
                         headers: { 'User-Agent': 'Mozilla/5.0' },
                         signal: AbortSignal.timeout(10000),
@@ -160,7 +160,7 @@ export default defineSlashCommand({
                     if (imageBuffer.length > 0) {
                         const extension = contentType.includes('png') ? 'png' :
                             contentType.includes('webp') ? 'webp' : 'jpg';
-                        coverFileName = \`tiktok-cover.\${extension}\`;
+                        coverFileName = `tiktok-cover.${extension}`;
                         coverImage = new AttachmentBuilder(imageBuffer, { name: coverFileName });
                     }
                 } else {
@@ -194,7 +194,7 @@ export default defineSlashCommand({
             });
 
         if (coverImage && coverFileName) {
-            alertEmbed.setThumbnail(\`attachment://\${coverFileName}\`);
+            alertEmbed.setThumbnail(`attachment://${coverFileName}`);
         }
 
         await submissionChannel.send({
