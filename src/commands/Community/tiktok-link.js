@@ -1,4 +1,4 @@
-import { SlashCommandBuilder, MessageFlags } from 'discord.js';
+import { SlashCommandBuilder, MessageFlags, EmbedBuilder } from 'discord.js';
 import { defineSlashCommand } from '../../utils/commandPipeline.js';
 import { replyUserError, ErrorTypes, createError } from '../../utils/errorHandler.js';
 
@@ -99,13 +99,30 @@ export default defineSlashCommand({
             );
         }
 
-        // Post the notification. Explicit allowedMentions means only the
-        // notification role and the submitting member are pinged.
+        // Build the TikTok submission embed.
+        const submissionEmbed = new EmbedBuilder()
+            .setColor('#111111')
+            .setTitle('🎵 New TikTok Submission!')
+            .setDescription('A member has submitted a new TikTok video.')
+            .addFields(
+                {
+                    name: 'Submitted by',
+                    value: `<@${interaction.user.id}>`,
+                    inline: true,
+                },
+                {
+                    name: 'TikTok Video',
+                    value: `[Watch on TikTok](${tiktokURL.toString()})`,
+                    inline: true,
+                }
+            )
+            .setFooter({ text: 'Eclipse | Content Creation Camp' })
+            .setTimestamp();
+
+        // Post the embed and ping the notification role and submitting member.
         await submissionChannel.send({
-            content:
-                `<@&${NOTIFICATION_ROLE_ID}>\n\n` +
-                `New TikTok from <@${interaction.user.id}>! Check it out here:\n` +
-                tiktokURL.toString(),
+            content: `<@&${NOTIFICATION_ROLE_ID}> New TikTok submitted by <@${interaction.user.id}>!`,
+            embeds: [submissionEmbed],
             allowedMentions: {
                 parse: [],
                 roles: [NOTIFICATION_ROLE_ID],
