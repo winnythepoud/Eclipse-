@@ -1,4 +1,4 @@
-import { SlashCommandBuilder, MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder } from 'discord.js';
+import { SlashCommandBuilder, MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, AttachmentBuilder } from 'discord.js';
 import { defineSlashCommand } from '../../utils/commandPipeline.js';
 import { replyUserError, ErrorTypes, createError } from '../../utils/errorHandler.js';
 
@@ -99,6 +99,80 @@ export default defineSlashCommand({
             );
         }
 
+        // Retrieve the submitted TikTok video's cover for the embed thumbnail.
+        let coverImage = null;
+        let coverFileName = null;
+        let coverUrl = null;
+
+        try {
+            const tikwmResponse = await fetch(
+                \`https://www.tikwm.com/api/?url=\${encodeURIComponent(tiktokURL.toString())}\`,
+                {
+                    headers: { 'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json' },
+                    signal: AbortSignal.timeout(15000),
+                }
+            );
+
+            if (tikwmResponse.ok) {
+                const tikwmData = await tikwmResponse.json();
+                if (tikwmData?.code === 0 && tikwmData?.data) {
+                    coverUrl = tikwmData.data.cover ||
+                        tikwmData.data.origin_cover ||
+                        tikwmData.data.ai_dynamic_cover ||
+                        null;
+                }
+            }
+        } catch (error) {
+            console.warn('[TikTok Link] TikWM cover lookup failed:', error?.message || error);
+        }
+
+        // Fall back to TikTok oEmbed if TikWM does not return a cover.
+        if (!coverUrl) {
+            try {
+                const oEmbedResponse = await fetch(
+                    \`https://www.tiktok.com/oembed?url=\${encodeURIComponent(tiktokURL.toString())}\`,
+                    {
+                        headers: { 'User-Agent': 'Mozilla/5.0' },
+                        signal: AbortSignal.timeout(10000),
+                    }
+                );
+                if (oEmbedResponse.ok) {
+                    const oEmbedData = await oEmbedResponse.json();
+                    coverUrl = oEmbedData?.thumbnail_url || null;
+                }
+            } catch (error) {
+                console.warn('[TikTok Link] oEmbed cover lookup failed:', error?.message || error);
+            }
+        }
+
+        if (coverUrl) {
+            try {
+                const imageResponse = await fetch(coverUrl, {
+                    headers: {
+                        'User-Agent': 'Mozilla/5.0',
+                        'Referer': 'https://www.tiktok.com/',
+                    },
+                    signal: AbortSignal.timeout(15000),
+                });
+                const contentType = imageResponse.headers.get('content-type') || '';
+                if (imageResponse.ok && contentType.startsWith('image/')) {
+                    const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+                    if (imageBuffer.length > 0) {
+                        const extension = contentType.includes('png') ? 'png' :
+                            contentType.includes('webp') ? 'webp' : 'jpg';
+                        coverFileName = \`tiktok-cover.\${extension}\`;
+                        coverImage = new AttachmentBuilder(imageBuffer, { name: coverFileName });
+                    }
+                } else {
+                    console.warn('[TikTok Link] Cover download returned non-image response:', imageResponse.status, contentType);
+                }
+            } catch (error) {
+                console.warn('[TikTok Link] Cover image download failed:', error?.message || error);
+            }
+        } else {
+            console.warn('[TikTok Link] No video cover URL returned for:', tiktokURL.toString());
+        }
+
         // Add a button that opens the submitted TikTok URL.
         const watchButton = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
@@ -107,20 +181,26 @@ export default defineSlashCommand({
                 .setURL(tiktokURL.toString())
         );
 
-        // Build the TikTok alert embed with a PNG TikTok logo thumbnail.
+        // Build the TikTok alert embed and keep the footer small using Discord's footer style.
         const alertEmbed = new EmbedBuilder()
             .setColor(0xFF6700)
             .setTitle('TIKTOK ALERT!')
             .setDescription(
-                'New TikTok video from one of our Content Creators!\n' +
-                'Check it out by clicking the button below!\n\n' +
-                "Stay updated with our community's content creators!"
+                'New TikTok video from one of our **Content Creators**!\n' +
+                'Check it out by clicking the button below!'
             )
-            .setThumbnail('https://icons.iconarchive.com/icons/simpleicons-team/simple/128/tiktok-icon.png');
+            .setFooter({
+                text: "Stay updated with our community's content creators!",
+            });
+
+        if (coverImage && coverFileName) {
+            alertEmbed.setThumbnail(\`attachment://\${coverFileName}\`);
+        }
 
         await submissionChannel.send({
             content: `<@&${NOTIFICATION_ROLE_ID}>`,
             embeds: [alertEmbed],
+            files: coverImage ? [coverImage] : [],
             components: [watchButton],
             allowedMentions: {
                 parse: [],
