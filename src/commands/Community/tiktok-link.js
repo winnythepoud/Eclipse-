@@ -181,7 +181,8 @@ export default defineSlashCommand({
                 .setURL(tiktokURL.toString())
         );
 
-        // Build the TikTok alert embed and keep the footer small using Discord's footer style.
+        // Build the TikTok alert embed. The TikTok logo stays in the upper-right
+        // thumbnail, while the submitted video's cover appears below the description.
         const alertEmbed = new EmbedBuilder()
             .setColor(0xFF6700)
             .setTitle('TIKTOK ALERT!')
@@ -189,12 +190,13 @@ export default defineSlashCommand({
                 'New TikTok video from one of our **Content Creators**!\n' +
                 'Check it out by clicking the button below!'
             )
+            .setThumbnail('https://upload.wikimedia.org/wikipedia/en/thumb/a/a9/TikTok_logo.svg/512px-TikTok_logo.svg.png')
             .setFooter({
                 text: "Stay updated with our community's content creators!",
             });
 
         if (coverImage && coverFileName) {
-            alertEmbed.setThumbnail(`attachment://${coverFileName}`);
+            alertEmbed.setImage(`attachment://${coverFileName}`);
         }
 
         await submissionChannel.send({
