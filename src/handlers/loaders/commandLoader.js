@@ -282,7 +282,7 @@ async function registerGlobalCommands(client, clientId, commands, totalSubcomman
 }
 
 export async function registerCommands(client, options = {}) {
-    const { clientId = null } = options;
+    const { clientId = null, guildId = null } = options;
 
     try {
         const { commands, totalSubcommands } = collectCommandPayloads(client);
@@ -293,7 +293,7 @@ export async function registerCommands(client, options = {}) {
         // Register a guild-specific copy for immediate availability.
         // Use TEST_GUILD_ID when provided; otherwise use the existing GUILD_ID setting.
         // To move the bot to another server, update GUILD_ID in the hosting environment.
-        const targetGuildId = botConfig.commands?.testGuildId || process.env.GUILD_ID;
+        const targetGuildId = guildId || botConfig.commands?.testGuildId || process.env.GUILD_ID;
         if (targetGuildId) {
             await registerGuildCommands(client, clientId, targetGuildId, commands, totalSubcommands);
         }
