@@ -107,18 +107,16 @@ export default defineSlashCommand({
                 .setURL(tiktokURL.toString())
         );
 
-        // Build the TikTok alert embed with a fixed TikTok logo thumbnail.
+        // Build the TikTok alert embed with a PNG TikTok logo thumbnail.
         const alertEmbed = new EmbedBuilder()
-            .setColor(0xFE2C55)
+            .setColor(0xFFCC80)
             .setTitle('TIKTOK ALERT!')
             .setDescription(
-                'New TikTok video from one of our Content Creators!\n' +
-                'Check it out by clicking the button below!'
+                'New TikTok video from one of our Content Creators!\\n' +
+                'Check it out by clicking the button below!\\n\\n' +
+                "Stay updated with our community's content creators!"
             )
-            .setThumbnail('https://cdn.simpleicons.org/tiktok/000000')
-            .setFooter({
-                text: "Stay updated with our community's content creators!",
-            });
+            .setThumbnail('https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/TikTok_logo.svg/512px-TikTok_logo.svg.png');
 
         await submissionChannel.send({
             content: `<@&${NOTIFICATION_ROLE_ID}>`,
