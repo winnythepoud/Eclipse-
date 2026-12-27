@@ -192,8 +192,10 @@ export default defineSlashCommand({
         // Send a plain-text announcement with spacing, real pings, and the optional cover image.
         await submissionChannel.send({
             content:
-                `# TIKTOK ALERT!\n\n<@&${NOTIFICATION_ROLE_ID}>\n\n` +
-                `New TikTok video from <@${interaction.user.id}>. Check it out by clicking the button below!\n\n` +
+                `# TIKTOK ALERT!\n\n` +
+                `<@&${NOTIFICATION_ROLE_ID}>\n\n` +
+                `New TikTok video from <@${interaction.user.id}>.\n` +
+                `Check it out by clicking the button below!\n\n` +
                 `-# Stay updated with our community's content creators!`,
             files: coverImage ? [coverImage] : [],
             components: [watchButton],
