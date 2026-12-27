@@ -107,9 +107,8 @@ export default defineSlashCommand({
             .setColor('#F28C28')
             .setTitle('TIKTOK SOCIAL ALERT')
             .setDescription(
-                `New TikTok from **@${creatorUsername}**!\\n\\n` +
-                `New TikTok video by **${creatorUsername}**. Check it out using the link below.\\n\\n` +
-                `🔗 **TikTok Video Link:**\\n${tiktokURL.toString()}\\n\\n` +
+                `New TikTok from **@${creatorUsername}**!\n\n` +
+                `New TikTok video by **${creatorUsername}**. Check it out using the button below.\n\n` +
                 '━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
             )
             .setFooter({ text: "Stay updated with our community's content creators!" })
@@ -125,12 +124,13 @@ export default defineSlashCommand({
 
         // Keep the notification role ping visible above the embed.
         await submissionChannel.send({
-            content: `<@&${NOTIFICATION_ROLE_ID}>`,
+            content: `<@&${NOTIFICATION_ROLE_ID}> <@${interaction.user.id}>`,
             embeds: [submissionEmbed],
             components: [watchButton],
             allowedMentions: {
                 parse: [],
                 roles: [NOTIFICATION_ROLE_ID],
+                users: [interaction.user.id],
             },
         });
 
