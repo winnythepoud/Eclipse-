@@ -1,4 +1,4 @@
-import { SlashCommandBuilder, MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder } from 'discord.js';
+import { SlashCommandBuilder, MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder, EmbedBuilder } from 'discord.js';
 import { defineSlashCommand } from '../../utils/commandPipeline.js';
 import { replyUserError, ErrorTypes, createError } from '../../utils/errorHandler.js';
 
@@ -99,12 +99,10 @@ export default defineSlashCommand({
             );
         }
 
-        // Use the submitting member's Discord username in the announcement.
-        const creatorUsername = interaction.user.username;
-
         // Retrieve the actual TikTok cover. TikTok's oEmbed endpoint no longer
         // consistently returns thumbnail_url, so use TikWM first and oEmbed as fallback.
         let coverImage = null;
+        let coverFileName = null;
         let coverUrl = null;
 
         try {
@@ -167,8 +165,9 @@ export default defineSlashCommand({
                     if (imageBuffer.length > 0) {
                         const extension = contentType.includes('png') ? 'png' :
                             contentType.includes('webp') ? 'webp' : 'jpg';
+                        coverFileName = `tiktok-cover.${extension}`;
                         coverImage = new AttachmentBuilder(imageBuffer, {
-                            name: `tiktok-cover.${extension}`,
+                            name: coverFileName,
                         });
                     }
                 } else {
@@ -189,20 +188,31 @@ export default defineSlashCommand({
                 .setURL(tiktokURL.toString())
         );
 
-        // Send a plain-text announcement with spacing, real pings, and the optional cover image.
+        // Build the TikTok alert embed. The notification-role ping stays
+        // outside the embed because Discord does not ping roles inside embeds.
+        const alertEmbed = new EmbedBuilder()
+            .setColor(0xFE2C55)
+            .setTitle('TIKTOK ALERT!')
+            .setDescription(
+                'New TikTok video from one of our Content Creators!\\n' +
+                'Check it out by clicking the button below!'
+            )
+            .setFooter({
+                text: "Stay updated with our community's content creators!",
+            });
+
+        if (coverImage && coverFileName) {
+            alertEmbed.setImage(`attachment://${coverFileName}`);
+        }
+
         await submissionChannel.send({
-            content:
-                `# TIKTOK ALERT!\n\n` +
-                `<@&${NOTIFICATION_ROLE_ID}>\n\n` +
-                `New TikTok video from <@${interaction.user.id}>.\n` +
-                `Check it out by clicking the button below!\n\n` +
-                `-# Stay updated with our community's content creators!`,
+            content: `<@&${NOTIFICATION_ROLE_ID}>`,
+            embeds: [alertEmbed],
             files: coverImage ? [coverImage] : [],
             components: [watchButton],
             allowedMentions: {
                 parse: [],
                 roles: [NOTIFICATION_ROLE_ID],
-                users: [interaction.user.id],
             },
         });
 
