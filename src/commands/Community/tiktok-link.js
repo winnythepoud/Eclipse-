@@ -9,13 +9,13 @@ import { replyUserError, ErrorTypes, createError } from '../../utils/errorHandle
 // ============================================================
 
 // Only members with this role can submit TikTok links.
-const ALLOWED_ROLE_ID = '1565934790480240761';
+const ALLOWED_ROLE_ID = '1539267665359675414';
 
 // This role will be mentioned whenever someone submits a TikTok.
-const NOTIFICATION_ROLE_ID = '1565001686571950230';
+const NOTIFICATION_ROLE_ID = '1539195057431646228';
 
 // TikTok submissions will be posted in this channel.
-const SUBMISSION_CHANNEL_ID = '1563940947169910998';
+const SUBMISSION_CHANNEL_ID = '1584148560717414531';
 
 // Accepted TikTok domains (including TikTok's common short-link domains).
 const ALLOWED_TIKTOK_HOSTS = new Set([
