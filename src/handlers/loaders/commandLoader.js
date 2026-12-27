@@ -236,6 +236,24 @@ function prepareCommandsForRegistration(commands) {
     return truncated;
 }
 
+async function registerGuildCommands(client, clientId, guildId, commands, totalSubcommands) {
+    if (!guildId) {
+        throw new Error('TEST_GUILD_ID is required for test-server slash command registration');
+    }
+
+    logger.info(`Preparing to register ${totalSubcommands + commands.length} commands in test guild ${guildId}`);
+    validateCommands(commands);
+
+    const commandsToRegister = prepareCommandsForRegistration(commands);
+
+    await client.rest.put(
+        `/applications/${clientId}/guilds/${guildId}/commands`,
+        { body: commandsToRegister }
+    );
+
+    logger.info(`Successfully registered ${commandsToRegister.length} commands in test guild ${guildId}`);
+}
+
 async function registerGlobalCommands(client, clientId, commands, totalSubcommands) {
     if (!clientId) {
         throw new Error('CLIENT_ID is required for slash command registration');
@@ -268,7 +286,17 @@ export async function registerCommands(client, options = {}) {
 
     try {
         const { commands, totalSubcommands } = collectCommandPayloads(client);
+
+        // Keep global commands registered for production servers.
         await registerGlobalCommands(client, clientId, commands, totalSubcommands);
+
+        // Also register a guild-specific copy for fast testing when TEST_GUILD_ID is set.
+        // To move testing to another server, change TEST_GUILD_ID in the hosting environment.
+        // To stop guild testing, clear TEST_GUILD_ID; global registration remains active.
+        const testGuildId = botConfig.commands?.testGuildId;
+        if (testGuildId) {
+            await registerGuildCommands(client, clientId, testGuildId, commands, totalSubcommands);
+        }
     } catch (error) {
         logger.error('Error registering commands:', error);
         throw error;
