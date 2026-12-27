@@ -11,9 +11,6 @@ import { replyUserError, ErrorTypes, createError } from '../../utils/errorHandle
 // Only members with this role can submit TikTok links.
 const ALLOWED_ROLE_ID = '1539267665359675414';
 
-// This role will be mentioned whenever someone submits a TikTok.
-const NOTIFICATION_ROLE_ID = '1539195057431646228';
-
 // TikTok submissions will be posted in this channel.
 const SUBMISSION_CHANNEL_ID = '1584148560717414531';
 
@@ -222,14 +219,9 @@ export default defineSlashCommand({
         }
 
         await submissionChannel.send({
-            content: `<@&${NOTIFICATION_ROLE_ID}>`,
             embeds: [alertEmbed],
             files: [...(tiktokLogo ? [tiktokLogo] : []), ...(coverImage ? [coverImage] : [])],
             components: [watchButton],
-            allowedMentions: {
-                parse: [],
-                roles: [NOTIFICATION_ROLE_ID],
-            },
         });
 
         // Confirm privately to the member; the public post is already in the channel.
