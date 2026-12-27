@@ -102,27 +102,83 @@ export default defineSlashCommand({
         // Use the submitting member's Discord username in the announcement.
         const creatorUsername = interaction.user.username;
 
-        // Try to retrieve the TikTok video's cover image through TikTok's oEmbed endpoint.
-        // If TikTok does not provide a cover, the announcement still sends normally.
+        // Retrieve the actual TikTok cover. TikTok's oEmbed endpoint no longer
+        // consistently returns thumbnail_url, so use TikWM first and oEmbed as fallback.
         let coverImage = null;
+        let coverUrl = null;
+
         try {
-            const oEmbedResponse = await fetch(
-                `https://www.tiktok.com/oembed?url=${encodeURIComponent(tiktokURL.toString())}`
+            const tikwmResponse = await fetch(
+                `https://www.tikwm.com/api/?url=${encodeURIComponent(tiktokURL.toString())}`,
+                {
+                    headers: {
+                        'User-Agent': 'Mozilla/5.0',
+                        'Accept': 'application/json',
+                    },
+                    signal: AbortSignal.timeout(15000),
+                }
             );
 
-            if (oEmbedResponse.ok) {
-                const oEmbedData = await oEmbedResponse.json();
-                if (typeof oEmbedData.thumbnail_url === 'string') {
-                    const imageResponse = await fetch(oEmbedData.thumbnail_url);
-                    if (imageResponse.ok) {
-                        const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
-                        coverImage = new AttachmentBuilder(imageBuffer, { name: 'tiktok-cover.jpg' });
-                    }
+            if (tikwmResponse.ok) {
+                const tikwmData = await tikwmResponse.json();
+                if (tikwmData?.code === 0 && tikwmData?.data) {
+                    coverUrl =
+                        tikwmData.data.cover ||
+                        tikwmData.data.origin_cover ||
+                        tikwmData.data.ai_dynamic_cover ||
+                        null;
                 }
             }
         } catch (error) {
-            // Cover retrieval is optional; do not block the TikTok announcement.
-            // Ignore cover retrieval errors and continue without the optional image.
+            console.warn('[TikTok Link] TikWM cover lookup failed:', error?.message || error);
+        }
+
+        // Fallback to oEmbed in case TikWM is unavailable.
+        if (!coverUrl) {
+            try {
+                const oEmbedResponse = await fetch(
+                    `https://www.tiktok.com/oembed?url=${encodeURIComponent(tiktokURL.toString())}`,
+                    {
+                        headers: { 'User-Agent': 'Mozilla/5.0' },
+                        signal: AbortSignal.timeout(10000),
+                    }
+                );
+
+                if (oEmbedResponse.ok) {
+                    const oEmbedData = await oEmbedResponse.json();
+                    coverUrl = oEmbedData?.thumbnail_url || null;
+                }
+            } catch (error) {
+                console.warn('[TikTok Link] oEmbed cover lookup failed:', error?.message || error);
+            }
+        }
+
+        // Download the cover and attach it directly so Discord displays it reliably.
+        if (coverUrl) {
+            try {
+                const imageResponse = await fetch(coverUrl, {
+                    headers: { 'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.tiktok.com/' },
+                    signal: AbortSignal.timeout(15000),
+                });
+
+                const contentType = imageResponse.headers.get('content-type') || '';
+                if (imageResponse.ok && contentType.startsWith('image/')) {
+                    const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+                    if (imageBuffer.length > 0) {
+                        const extension = contentType.includes('png') ? 'png' :
+                            contentType.includes('webp') ? 'webp' : 'jpg';
+                        coverImage = new AttachmentBuilder(imageBuffer, {
+                            name: `tiktok-cover.${extension}`,
+                        });
+                    }
+                } else {
+                    console.warn('[TikTok Link] Cover download returned a non-image response:', imageResponse.status, contentType);
+                }
+            } catch (error) {
+                console.warn('[TikTok Link] Cover image download failed:', error?.message || error);
+            }
+        } else {
+            console.warn('[TikTok Link] No cover URL was returned for:', tiktokURL.toString());
         }
 
         // Add a button that opens the submitted TikTok URL.
