@@ -18,6 +18,23 @@ const FOOTER_TEXT = "Made with ❤️";
 const SUBCOMMAND_TYPE = 1;
 const SUBCOMMAND_GROUP_TYPE = 2;
 
+const HIDDEN_HELP_CATEGORIES = new Set([
+    "moderation", "jointocreate", "leveling", "reactionroles",
+    "ticket", "verification", "welcome",
+]);
+
+function normalizeCategoryKey(category) {
+    return formatCategoryName(category).replace(/\\s+/g, "").toLowerCase();
+}
+
+function shouldShowHelpCommand(commandData, category) {
+    const categoryKey = normalizeCategoryKey(category);
+    if (HIDDEN_HELP_CATEGORIES.has(categoryKey)) return false;
+    if (categoryKey === "utility") return commandData.name === "firstmsg";
+    if (categoryKey === "economy" && commandData.name === "slut") return false;
+    return true;
+}
+
 const CATEGORY_ICONS = {
     Core: "ℹ️",
     Moderation: "🛡️",
@@ -139,6 +156,7 @@ async function createCategoryCommandsMenu(category, client) {
             const commandData = normalizeCommandData(command);
 
             if (commandData) {
+                if (!shouldShowHelpCommand(commandData, category)) continue;
                 if (
                     commandData.name === "help" ||
                     commandData.name === "commandlist"
@@ -268,6 +286,7 @@ export async function createAllCommandsMenu(page = 1, client) {
                 const commandData = normalizeCommandData(command);
 
                 if (commandData) {
+                    if (!shouldShowHelpCommand(commandData, category)) continue;
                     if (
                         commandData.name === "help" ||
                         commandData.name === "commandlist"
