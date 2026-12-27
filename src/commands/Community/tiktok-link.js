@@ -1,4 +1,4 @@
-import { SlashCommandBuilder, MessageFlags, EmbedBuilder } from 'discord.js';
+import { SlashCommandBuilder, MessageFlags, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { defineSlashCommand } from '../../utils/commandPipeline.js';
 import { replyUserError, ErrorTypes, createError } from '../../utils/errorHandler.js';
 
@@ -99,34 +99,38 @@ export default defineSlashCommand({
             );
         }
 
-        // Build the TikTok submission embed.
+        // Use the submitting member's Discord username as the creator label.
+        const creatorUsername = interaction.user.username;
+
+        // Build the orange TikTok social alert embed.
         const submissionEmbed = new EmbedBuilder()
-            .setColor('#111111')
-            .setTitle('🎵 New TikTok Submission!')
-            .setDescription('A member has submitted a new TikTok video.')
-            .addFields(
-                {
-                    name: 'Submitted by',
-                    value: `<@${interaction.user.id}>`,
-                    inline: true,
-                },
-                {
-                    name: 'TikTok Video',
-                    value: `[Watch on TikTok](${tiktokURL.toString()})`,
-                    inline: true,
-                }
+            .setColor('#F28C28')
+            .setTitle('TIKTOK SOCIAL ALERT')
+            .setDescription(
+                `New TikTok from **@${creatorUsername}**!\\n\\n` +
+                `New TikTok video by **${creatorUsername}**. Check it out using the link below.\\n\\n` +
+                `🔗 **TikTok Video Link:**\\n${tiktokURL.toString()}\\n\\n` +
+                '━━━━━━━━━━━━━━━━━━━━━━━━━━━━'
             )
-            .setFooter({ text: 'Eclipse | Content Creation Camp' })
+            .setFooter({ text: "Stay updated with our community's content creators!" })
             .setTimestamp();
 
-        // Post the embed and ping the notification role and submitting member.
+        // Add a clickable link button that opens the submitted TikTok URL.
+        const watchButton = new ActionRowBuilder().addComponents(
+            new ButtonBuilder()
+                .setLabel('WATCH HERE')
+                .setStyle(ButtonStyle.Link)
+                .setURL(tiktokURL.toString())
+        );
+
+        // Keep the notification role ping visible above the embed.
         await submissionChannel.send({
-            content: `<@&${NOTIFICATION_ROLE_ID}> New TikTok submitted by <@${interaction.user.id}>!`,
+            content: `<@&${NOTIFICATION_ROLE_ID}>`,
             embeds: [submissionEmbed],
+            components: [watchButton],
             allowedMentions: {
                 parse: [],
                 roles: [NOTIFICATION_ROLE_ID],
-                users: [interaction.user.id],
             },
         });
 
