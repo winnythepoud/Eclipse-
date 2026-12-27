@@ -1,4 +1,4 @@
-import { SlashCommandBuilder, MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
+import { SlashCommandBuilder, MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle, AttachmentBuilder } from 'discord.js';
 import { defineSlashCommand } from '../../utils/commandPipeline.js';
 import { replyUserError, ErrorTypes, createError } from '../../utils/errorHandler.js';
 
@@ -104,7 +104,7 @@ export default defineSlashCommand({
 
         // Try to retrieve the TikTok video's cover image through TikTok's oEmbed endpoint.
         // If TikTok does not provide a cover, the announcement still sends normally.
-        let coverImageUrl = null;
+        let coverImage = null;
         try {
             const oEmbedResponse = await fetch(
                 `https://www.tiktok.com/oembed?url=${encodeURIComponent(tiktokURL.toString())}`
@@ -113,12 +113,16 @@ export default defineSlashCommand({
             if (oEmbedResponse.ok) {
                 const oEmbedData = await oEmbedResponse.json();
                 if (typeof oEmbedData.thumbnail_url === 'string') {
-                    coverImageUrl = oEmbedData.thumbnail_url;
+                    const imageResponse = await fetch(oEmbedData.thumbnail_url);
+                    if (imageResponse.ok) {
+                        const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
+                        coverImage = new AttachmentBuilder(imageBuffer, { name: 'tiktok-cover.jpg' });
+                    }
                 }
             }
         } catch (error) {
             // Cover retrieval is optional; do not block the TikTok announcement.
-            logger?.warn?.('Could not retrieve TikTok cover image:', error);
+            // Ignore cover retrieval errors and continue without the optional image.
         }
 
         // Add a button that opens the submitted TikTok URL.
@@ -135,7 +139,7 @@ export default defineSlashCommand({
                 `<@&${NOTIFICATION_ROLE_ID}> <@${interaction.user.id}>\n\n` +
                 `New TikTok video from **@${creatorUsername}**. Check it out using the button below!\n\n` +
                 `-# Stay updated with our community's content creators!`,
-            files: coverImageUrl ? [coverImageUrl] : [],
+            files: coverImage ? [coverImage] : [],
             components: [watchButton],
             allowedMentions: {
                 parse: [],
