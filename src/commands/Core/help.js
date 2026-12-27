@@ -69,7 +69,7 @@ export async function createInitialHelpMenu(client) {
     ]);
 
     const visibleCategoryDirs = categoryDirs.filter((category) =>
-        !hiddenHelpCategories.has(formatCategoryName(category).replace(/\\s+/g, "").toLowerCase())
+        !hiddenHelpCategories.has(formatCategoryName(category).replace(/\s+/g, "").toLowerCase())
     );
 
     const options = [
