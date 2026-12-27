@@ -103,6 +103,7 @@ export default defineSlashCommand({
         let coverImage = null;
         let coverFileName = null;
         let coverUrl = null;
+        let tiktokLogo = null;
 
         try {
             const tikwmResponse = await fetch(
@@ -173,6 +174,26 @@ export default defineSlashCommand({
             console.warn('[TikTok Link] No video cover URL returned for:', tiktokURL.toString());
         }
 
+        // Download TikTok's site icon and attach it, avoiding remote SVG thumbnail issues.
+        try {
+            const logoResponse = await fetch(
+                'https://www.google.com/s2/favicons?domain=www.tiktok.com&sz=128',
+                {
+                    headers: { 'User-Agent': 'Mozilla/5.0' },
+                    signal: AbortSignal.timeout(10000),
+                }
+            );
+            const logoType = logoResponse.headers.get('content-type') || '';
+            if (logoResponse.ok && logoType.startsWith('image/')) {
+                const logoBuffer = Buffer.from(await logoResponse.arrayBuffer());
+                if (logoBuffer.length > 0) {
+                    tiktokLogo = new AttachmentBuilder(logoBuffer, { name: 'tiktok-logo.png' });
+                }
+            }
+        } catch (error) {
+            console.warn('[TikTok Link] TikTok logo download failed:', error?.message || error);
+        }
+
         // Add a button that opens the submitted TikTok URL.
         const watchButton = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
@@ -187,13 +208,16 @@ export default defineSlashCommand({
             .setColor(0xFF6700)
             .setTitle('TIKTOK ALERT!')
             .setDescription(
-                'New TikTok video from one of our **Content Creators**!\n' +
-                'Check it out by clicking the button below!'
+                '### New TikTok video from one of our **Content Creators**!\n' +
+                '### Check it out by clicking the button below!'
             )
-            .setThumbnail('https://upload.wikimedia.org/wikipedia/en/thumb/a/a9/TikTok_logo.svg/512px-TikTok_logo.svg.png')
             .setFooter({
                 text: "Stay updated with our community's content creators!",
             });
+
+        if (tiktokLogo) {
+            alertEmbed.setThumbnail('attachment://tiktok-logo.png');
+        }
 
         if (coverImage && coverFileName) {
             alertEmbed.setImage(`attachment://${coverFileName}`);
@@ -202,7 +226,7 @@ export default defineSlashCommand({
         await submissionChannel.send({
             content: `<@&${NOTIFICATION_ROLE_ID}>`,
             embeds: [alertEmbed],
-            files: coverImage ? [coverImage] : [],
+            files: [...(tiktokLogo ? [tiktokLogo] : []), ...(coverImage ? [coverImage] : [])],
             components: [watchButton],
             allowedMentions: {
                 parse: [],
