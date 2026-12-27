@@ -214,8 +214,6 @@ export default defineSlashCommand({
             .setFooter({
                 text: "Stay updated with our community's content creators!",
             });
-                text: "Stay updated with our community's content creators!",
-            });
 
         if (tiktokLogo) {
             alertEmbed.setThumbnail('attachment://tiktok-logo.png');
