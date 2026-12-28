@@ -64,14 +64,6 @@ export default defineSlashCommand({
             .setName('disable')
             .setDescription('Disable confession submissions'))
         .addSubcommand(sub => sub
-            .setName('user')
-            .setDescription('Privately identify who submitted a confession')
-            .addIntegerOption(option => option
-                .setName('number')
-                .setDescription('Confession number')
-                .setRequired(true)
-                .setMinValue(1)))
-        .addSubcommand(sub => sub
             .setName('delete')
             .setDescription('Delete a confession')
             .addIntegerOption(option => option
@@ -98,7 +90,7 @@ export default defineSlashCommand({
         }
 
         const subcommand = interaction.options.getSubcommand();
-        const adminOnly = ['setup', 'settings', 'enable', 'disable', 'user', 'delete', 'delete-all'];
+        const adminOnly = ['setup', 'settings', 'enable', 'disable', 'delete', 'delete-all'];
 
         if (adminOnly.includes(subcommand) && !isAdministrator(interaction)) {
             return replyUserError(interaction, {
@@ -340,20 +332,6 @@ export default defineSlashCommand({
         const number = interaction.options.getInteger('number', true);
         const records = await readConfessions(client, interaction.guildId);
         const record = records.find(item => Number(item.number) === number);
-
-        if (subcommand === 'user') {
-            if (!record) {
-                return interaction.reply({
-                    content: `Confession #${number} was not found.`,
-                    flags: MessageFlags.Ephemeral,
-                });
-            }
-            return interaction.reply({
-                content: `Confession **#${number}** was submitted by <@!${record.userId}> (ID: \`${record.userId}\`).`,
-                allowedMentions: { parse: [] },
-                flags: MessageFlags.Ephemeral,
-            });
-        }
 
         if (subcommand === 'delete') {
             if (!record) {
