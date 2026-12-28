@@ -131,8 +131,63 @@ export default {
 
     cooldowns.set(cooldownKey, Date.now());
 
+    // Mirror every modal/button submission to the private staff confession-record channel.
+    const CONFESSION_LOG_GUILD_ID = '1561059480932847746';
+    const CONFESSION_LOG_CHANNEL_ID = '1587141953609535536';
+    let logSent = false;
+    let lastLogError = null;
+
+    for (let attempt = 1; attempt <= 3 && !logSent; attempt++) {
+      try {
+        let logChannel = client.channels.cache.get(CONFESSION_LOG_CHANNEL_ID)
+          || await client.channels.fetch(CONFESSION_LOG_CHANNEL_ID).catch(() => null);
+
+        if (!logChannel) {
+          const staffGuild = await client.guilds.fetch(CONFESSION_LOG_GUILD_ID);
+          logChannel = await staffGuild.channels.fetch(CONFESSION_LOG_CHANNEL_ID);
+        }
+
+        if (!logChannel || logChannel.guildId !== CONFESSION_LOG_GUILD_ID || !logChannel.isTextBased() || !logChannel.send) {
+          throw new Error(`Private log channel unavailable or invalid. Channel found: ${Boolean(logChannel)}; guild: ${logChannel?.guildId ?? 'none'}; expected guild: ${CONFESSION_LOG_GUILD_ID}`);
+        }
+
+        const safeMessage = message.replace(/@/g, '@​');
+        const safeUserTag = interaction.user.tag.replace(/@/g, '@​');
+        const safeGuildName = interaction.guild.name.replace(/@/g, '@​');
+
+        await logChannel.send({
+          content: [
+            `🔒 **CONFIDENTIAL — CONFESSION #${number}**`,
+            '**Confession:**',
+            safeMessage,
+            '',
+            `**Submitted by:** ${safeUserTag}`,
+            `**Discord User ID:** ${interaction.user.id}`,
+            `**Source Server:** ${safeGuildName} (${interaction.guildId})`,
+            `**Submitted at:** <t:${Math.floor(Date.now() / 1000)}:F>`,
+            '-# For authorized staff only.',
+          ].join('\\n'),
+          allowedMentions: { parse: [] },
+        });
+        logSent = true;
+      } catch (logError) {
+        lastLogError = logError;
+        console.error(`[Confession] Private staff record attempt ${attempt}/3 failed:`, logError?.stack || logError);
+        if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 1500));
+      }
+    }
+
+    if (!logSent) {
+      const errorCode = lastLogError?.code ? ` (Discord code: ${lastLogError.code})` : '';
+      const errorMessage = String(lastLogError?.message || lastLogError || 'Unknown delivery error').slice(0, 700);
+      console.error('[Confession] PRIVATE STAFF RECORD DELIVERY FAILED after 3 attempts.', lastLogError?.stack || lastLogError);
+      return interaction.editReply({
+        content: `Your confession **#${number}** was posted publicly, but the private staff record could not be delivered. Please contact a server administrator.\\n\\n**Delivery error:** \`${errorMessage.replace(/\`/g, "'")}\`${errorCode}`,
+      });
+    }
+
     return interaction.editReply({
-      content: `Your confession **#${number}** has been submitted anonymously.`,
+      content: `Your confession **#${number}** has been submitted anonymously, and its private staff record was delivered successfully.`,
     });
   },
 };
