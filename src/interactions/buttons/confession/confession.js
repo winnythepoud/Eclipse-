@@ -15,9 +15,9 @@ export const confessionSubmitButton = {
 
     const confessionInput = new TextInputBuilder()
       .setCustomId('confession_message')
-      .setLabel('Your confession')
+      .setLabel('Your confession • Keep it respectful')
       .setStyle(TextInputStyle.Paragraph)
-      .setPlaceholder('Write your confession here...')
+      .setPlaceholder('Bad behavior or explicit text may result in a warning and loss of confession access.')
       .setMinLength(1)
       .setMaxLength(1800)
       .setRequired(true);
