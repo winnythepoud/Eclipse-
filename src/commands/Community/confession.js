@@ -174,11 +174,12 @@ export default defineSlashCommand({
                 });
             }
 
-            const channel = await client.channels.fetch(confessionConfig.channelId);
+            // The saved channel may have been deleted or become inaccessible.
+            const channel = await client.channels.fetch(confessionConfig.channelId).catch(() => null);
             if (!channel?.isTextBased() || !channel.send) {
                 return replyUserError(interaction, {
                     type: ErrorTypes.CONFIGURATION,
-                    message: 'The configured confession channel is unavailable. Please contact an administrator.',
+                    message: 'The configured confession channel no longer exists or I cannot access it. Please ask an administrator to run `/confession setup` and select a valid channel.',
                 });
             }
 
