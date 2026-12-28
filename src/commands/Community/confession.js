@@ -232,8 +232,11 @@ export default defineSlashCommand({
             }
 
             await saveConfessions(client, interaction.guildId, []);
+            await updateGuildConfig(client, interaction.guildId, {
+                confession: { ...confessionConfig, nextNumber: 1 },
+            });
             return interaction.editReply({
-                content: `All stored confession records have been cleared. Deleted **${deletedPosts}** confession posts and **${deletedThreads}** discussion threads.${failed ? ` ${failed} item(s) could not be deleted; check the bot's channel permissions.` : ''} The confession numbering will continue from its previous number.`,
+                content: `All stored confession records have been cleared. Deleted **${deletedPosts}** confession posts and **${deletedThreads}** discussion threads. The confession numbering has been reset to **#1**.${failed ? ` ${failed} item(s) could not be deleted; check the bot's channel permissions.` : ''}`,
             });
         }
         if (subcommand === 'submit') {
