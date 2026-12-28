@@ -209,11 +209,6 @@ export default defineSlashCommand({
                     .setLabel('REVEAL?')
                     .setStyle(ButtonStyle.Secondary)
                     .setEmoji('👀'),
-                new ButtonBuilder()
-                    .setCustomId(`confession_reply:${number}`)
-                    .setLabel('Reply')
-                    .setStyle(ButtonStyle.Success)
-                    .setEmoji('💬'),
             );
 
             const posted = await channel.send({
@@ -222,11 +217,26 @@ export default defineSlashCommand({
                 allowedMentions: { parse: [] },
             });
 
+            // Give each confession its own public discussion thread.
+            let threadId = null;
+            try {
+                const thread = await posted.startThread({
+                    name: `Confession #${number} Discussion`,
+                    autoArchiveDuration: 1440,
+                    reason: 'Create a discussion thread for a new confession',
+                });
+                threadId = thread.id;
+            } catch (error) {
+                // Keep the confession submission successful even if thread creation is unavailable.
+                // Thread creation may fail if the bot lacks Create Public Threads permission.
+            }
+
             records.push({
                 number,
                 userId: interaction.user.id,
                 channelId: channel.id,
                 messageId: posted.id,
+                threadId,
                 createdAt: new Date().toISOString(),
             });
             await saveConfessions(client, interaction.guildId, records.slice(-5000));
