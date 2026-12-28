@@ -4,6 +4,9 @@ import {
     EmbedBuilder,
     MessageFlags,
     PermissionFlagsBits,
+    ActionRowBuilder,
+    ButtonBuilder,
+    ButtonStyle,
 } from 'discord.js';
 import { defineSlashCommand } from '../../utils/commandPipeline.js';
 import { getGuildConfig, updateGuildConfig } from '../../services/config/guildConfig.js';
@@ -194,8 +197,22 @@ export default defineSlashCommand({
                 .setFooter({ text: 'TPNP Confession System • Stay kind and respectful.' })
                 .setTimestamp();
 
+            const actions = new ActionRowBuilder().addComponents(
+                new ButtonBuilder()
+                    .setCustomId('confession_submit')
+                    .setLabel('Submit a Confession')
+                    .setStyle(ButtonStyle.Primary)
+                    .setEmoji('💌'),
+                new ButtonBuilder()
+                    .setCustomId('confession_reveal')
+                    .setLabel('REVEAL?')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('👀'),
+            );
+
             const posted = await channel.send({
                 embeds: [embed],
+                components: [actions],
                 allowedMentions: { parse: [] },
             });
 
