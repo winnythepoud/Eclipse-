@@ -113,25 +113,47 @@ async function handleAIChat(message, client) {
         '\\n\\nCurrent question: ' + text.slice(0, 3000) }] },
     ];
 
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent', {
-      method: 'POST',
-      headers: {
-        'x-goog-api-key': process.env.GEMINI_API_KEY,
-        'Content-Type': 'application/json',
+    const requestBody = {
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: conversation,
+      generationConfig: {
+        temperature: 0.8,
+        maxOutputTokens: 450,
       },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: conversation,
-        generationConfig: {
-          temperature: 0.8,
-          maxOutputTokens: 450,
-        },
-      }),
-    });
+    };
 
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      logger.error(`Gemini chatbot API error (${response.status}): ${data?.error?.message || 'Unknown API error'}`);
+    // Fall back to Flash-Lite if the primary model is temporarily overloaded.
+    const geminiModels = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+    let response;
+    let data = {};
+
+    for (const model of geminiModels) {
+      response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: {
+          'x-goog-api-key': process.env.GEMINI_API_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestBody),
+      });
+
+      data = await response.json().catch(() => ({}));
+      if (response.ok) break;
+
+      const overloaded = response.status === 503 ||
+        (response.status === 429 && /overload|temporar|capacity/i.test(data?.error?.message || ''));
+
+      if (overloaded && model !== geminiModels[geminiModels.length - 1]) {
+        logger.warn(`Gemini model ${model} is temporarily unavailable; trying fallback model ${geminiModels[1]}.`);
+        continue;
+      }
+
+      logger.error(`Gemini chatbot API error (${response.status}) on ${model}: ${data?.error?.message || 'Unknown API error'}`);
+      await message.reply('Sorry, I cannot respond right now. Please try again in a moment.').catch(() => {});
+      return true;
+    }
+
+    if (!response?.ok) {
       await message.reply('Sorry, I cannot respond right now. Please try again in a moment.').catch(() => {});
       return true;
     }
