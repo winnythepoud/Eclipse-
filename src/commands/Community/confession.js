@@ -329,30 +329,50 @@ export default defineSlashCommand({
             cooldowns.set(`${interaction.guildId}:${interaction.user.id}`, Date.now());
 
             // Forward the submitter identity and confession to the private staff server.
-            try {
-                const logChannel = await client.channels.fetch(CONFESSION_LOG_CHANNEL_ID);
-                if (!logChannel?.isTextBased() || !logChannel.send || logChannel.guildId !== CONFESSION_LOG_GUILD_ID) {
-                    throw new Error('Configured confession log channel is missing, inaccessible, or belongs to another server.');
+            // Fetch the destination guild first, then fetch the channel from that guild.
+            // Retry transient Discord/API failures so rapid submissions are less likely to be lost.
+            let logSent = false;
+            let lastLogError = null;
+            for (let attempt = 1; attempt <= 3 && !logSent; attempt++) {
+                try {
+                    const staffGuild = await client.guilds.fetch(CONFESSION_LOG_GUILD_ID);
+                    const logChannel = await staffGuild.channels.fetch(CONFESSION_LOG_CHANNEL_ID);
+
+                    if (!logChannel?.isTextBased() || !logChannel.send) {
+                        throw new Error('Configured private staff-record channel is missing or is not a text channel.');
+                    }
+                    if (logChannel.guildId !== CONFESSION_LOG_GUILD_ID) {
+                        throw new Error('Configured private staff-record channel belongs to a different server.');
+                    }
+
+                    const logEmbed = new EmbedBuilder()
+                        .setColor(0xD9534F)
+                        .setTitle(`🔒 Confession #${number} — Private Staff Record`)
+                        .setDescription(message)
+                        .addFields(
+                            { name: 'Submitted by', value: `${interaction.user.tag}`, inline: true },
+                            { name: 'Discord User ID', value: `\`${interaction.user.id}\``, inline: true },
+                            { name: 'Source Server', value: `${interaction.guild.name} (\`${interaction.guildId}\`)` },
+                        )
+                        .setFooter({ text: 'Confidential • For authorized staff only' })
+                        .setTimestamp();
+
+                    await logChannel.send({
+                        embeds: [logEmbed],
+                        allowedMentions: { parse: [] },
+                    });
+                    logSent = true;
+                } catch (logError) {
+                    lastLogError = logError;
+                    console.error(`[Confession] Private staff record attempt ${attempt}/3 failed:`, logError);
+                    if (attempt < 3) {
+                        await new Promise(resolve => setTimeout(resolve, attempt * 1500));
+                    }
                 }
+            }
 
-                const logEmbed = new EmbedBuilder()
-                    .setColor(0xD9534F)
-                    .setTitle(`🔒 Confession #${number} — Private Staff Record`)
-                    .setDescription(message)
-                    .addFields(
-                        { name: 'Submitted by', value: `${interaction.user.tag}`, inline: true },
-                        { name: 'Discord User ID', value: `\`${interaction.user.id}\``, inline: true },
-                        { name: 'Source Server', value: `${interaction.guild.name} (\`${interaction.guildId}\`)` },
-                    )
-                    .setFooter({ text: 'Confidential • For authorized staff only' })
-                    .setTimestamp();
-
-                await logChannel.send({
-                    embeds: [logEmbed],
-                    allowedMentions: { parse: [] },
-                });
-            } catch (logError) {
-                console.error('[Confession] Failed to forward private staff record:', logError);
+            if (!logSent) {
+                console.error('[Confession] Private staff record was not delivered after 3 attempts.', lastLogError);
             }
 
             return interaction.editReply({
