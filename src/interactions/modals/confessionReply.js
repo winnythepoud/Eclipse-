@@ -22,29 +22,45 @@ export default {
             return interaction.reply({ content: 'That confession could not be found.', flags: MessageFlags.Ephemeral });
         }
 
-        const channel = await client.channels.fetch(record.channelId).catch(() => null);
-        if (!channel?.isTextBased() || !channel.messages?.fetch) {
-            return interaction.reply({ content: 'The confession channel is unavailable.', flags: MessageFlags.Ephemeral });
-        }
-
-        const confessionMessage = await channel.messages.fetch(record.messageId).catch(() => null);
-        if (!confessionMessage) {
-            return interaction.reply({ content: 'The original confession message could not be found.', flags: MessageFlags.Ephemeral });
-        }
-
         const replyText = interaction.fields.getTextInputValue('reply_message').trim();
         if (!replyText) {
             return interaction.reply({ content: 'Your reply cannot be empty.', flags: MessageFlags.Ephemeral });
         }
 
-        await channel.send({
-            content: `💬 **Reply from ${interaction.user}**\n${replyText}`,
-            reply: { messageReference: confessionMessage.id, failIfNotExists: false },
-            allowedMentions: { users: [interaction.user.id], parse: [] },
-        });
+        if (record.userId === interaction.user.id) {
+            return interaction.reply({
+                content: 'You submitted this confession, so you cannot send a reply to yourself.',
+                flags: MessageFlags.Ephemeral,
+            });
+        }
+
+        const submitter = await client.users.fetch(record.userId).catch(() => null);
+        if (!submitter) {
+            return interaction.reply({
+                content: 'I could not find the person who submitted this confession, so your reply was not sent.',
+                flags: MessageFlags.Ephemeral,
+            });
+        }
+
+        try {
+            await submitter.send({
+                content: [
+                    `💌 **Someone replied to your anonymous confession #${number} in ${interaction.guild.name}.**`,
+                    `**Reply from:** ${interaction.user.tag}`,
+                    '',
+                    replyText,
+                ].join('\\n'),
+                allowedMentions: { parse: [] },
+            });
+        } catch {
+            return interaction.reply({
+                content: 'I could not deliver your reply because the confession submitter may have direct messages disabled. Your reply was not posted publicly.',
+                flags: MessageFlags.Ephemeral,
+            });
+        }
 
         return interaction.reply({
-            content: `Your reply to confession #${number} has been posted. Your username is visible.`,
+            content: `Your reply to confession #${number} was sent privately to its submitter. Only they can see it.`,
             flags: MessageFlags.Ephemeral,
         });
     },
