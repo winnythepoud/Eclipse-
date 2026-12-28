@@ -166,7 +166,7 @@ export default {
             `**Source Server:** ${safeGuildName} (${interaction.guildId})`,
             `**Submitted at:** <t:${Math.floor(Date.now() / 1000)}:F>`,
             '-# For authorized staff only.',
-          ].join('\\n'),
+          ].join('\n'),
           allowedMentions: { parse: [] },
         });
         logSent = true;
