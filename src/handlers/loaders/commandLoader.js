@@ -311,7 +311,7 @@ export async function registerCommands(client, options = {}) {
     try {
         const { commands, totalSubcommands } = collectCommandPayloads(client);
 
-        const targetGuildId = guildId || botConfig.commands?.testGuildId || process.env.GUILD_ID;
+        const targetGuildId = '986359382470189186'; // Main TPNP server
 
         if (!targetGuildId) {
             throw new Error('GUILD_ID is required for server-specific slash command registration');
@@ -319,6 +319,7 @@ export async function registerCommands(client, options = {}) {
 
         // Use guild commands for immediate availability in the configured main server.
         // Clear global commands first so users do not see duplicate global and guild entries.
+        logger.info(`Registering slash commands in main TPNP server ${targetGuildId}...`);
         logger.info('Clearing global commands before guild-specific registration...');
         await client.rest.put(`/applications/${clientId}/commands`, { body: [] });
         logger.info('Global commands cleared');
