@@ -49,7 +49,7 @@ export default {
                     `**Reply from:** ${interaction.user.tag}`,
                     '',
                     replyText,
-                ].join('\\n'),
+                ].join('\n'),
                 allowedMentions: { parse: [] },
             });
         } catch {
