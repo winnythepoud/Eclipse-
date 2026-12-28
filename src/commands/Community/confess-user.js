@@ -55,7 +55,7 @@ export default defineSlashCommand({
                 record.createdAt ? `**Submitted at:** <t:${Math.floor(new Date(record.createdAt).getTime() / 1000)}:F>` : null,
                 '',
                 '-# This information is visible only to you.',
-            ].filter(Boolean).join('\\n'),
+            ].filter(Boolean).join('\n'),
             allowedMentions: { parse: [] },
             flags: MessageFlags.Ephemeral,
         });
