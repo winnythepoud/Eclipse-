@@ -1,6 +1,9 @@
 import {
   EmbedBuilder,
   MessageFlags,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
 } from 'discord.js';
 import { getGuildConfig, updateGuildConfig } from '../../../services/config/guildConfig.js';
 
@@ -74,7 +77,6 @@ export default {
       .setFooter({ text: 'TPNP Confession System • Stay kind and respectful.' })
       .setTimestamp();
 
-    const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = await import('discord.js');
     const actions = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId('confession_submit')
@@ -86,6 +88,11 @@ export default {
         .setLabel('REVEAL?')
         .setStyle(ButtonStyle.Secondary)
         .setEmoji('👀'),
+      new ButtonBuilder()
+        .setCustomId(`confession_reply:${number}`)
+        .setLabel('Reply')
+        .setStyle(ButtonStyle.Secondary)
+        .setEmoji('💬'),
     );
 
     const posted = await channel.send({
@@ -94,11 +101,24 @@ export default {
       allowedMentions: { parse: [] },
     });
 
+    let threadId = null;
+    try {
+      const thread = await posted.startThread({
+        name: `Confession #${number} Discussion`,
+        autoArchiveDuration: 1440,
+        reason: 'Create a discussion thread for a new confession',
+      });
+      threadId = thread.id;
+    } catch (error) {
+      // Keep the confession posted; the Reply button can attempt thread creation later.
+    }
+
     savedRecords.push({
       number,
       userId: interaction.user.id,
       channelId: channel.id,
       messageId: posted.id,
+      threadId,
       createdAt: new Date().toISOString(),
     });
 
