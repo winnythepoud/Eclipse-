@@ -311,19 +311,19 @@ export async function registerCommands(client, options = {}) {
     try {
         const { commands, totalSubcommands } = collectCommandPayloads(client);
 
-        // Register commands globally so each command exists only once per server.
-        await registerGlobalCommands(client, clientId, commands, totalSubcommands);
-
-        // Remove any older guild-specific copies that would appear alongside global commands.
         const targetGuildId = guildId || botConfig.commands?.testGuildId || process.env.GUILD_ID;
-        if (targetGuildId) {
-            logger.info(`Clearing guild-specific command copies from guild ${targetGuildId}...`);
-            await client.rest.put(
-                `/applications/${clientId}/guilds/${targetGuildId}/commands`,
-                { body: [] }
-            );
-            logger.info(`Cleared guild-specific command copies from guild ${targetGuildId}`);
+
+        if (!targetGuildId) {
+            throw new Error('GUILD_ID is required for server-specific slash command registration');
         }
+
+        // Use guild commands for immediate availability in the configured main server.
+        // Clear global commands first so users do not see duplicate global and guild entries.
+        logger.info('Clearing global commands before guild-specific registration...');
+        await client.rest.put(`/applications/${clientId}/commands`, { body: [] });
+        logger.info('Global commands cleared');
+
+        await registerGuildCommands(client, clientId, targetGuildId, commands, totalSubcommands);
     } catch (error) {
         logger.error('Error registering commands:', error);
         throw error;
