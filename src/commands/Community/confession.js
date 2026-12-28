@@ -78,7 +78,14 @@ export default defineSlashCommand({
                 .setName('number')
                 .setDescription('Confession number')
                 .setRequired(true)
-                .setMinValue(1))),
+                .setMinValue(1)))
+        .addSubcommand(sub => sub
+            .setName('delete-all')
+            .setDescription('Delete all confession posts and their discussion threads')
+            .addBooleanOption(option => option
+                .setName('confirm')
+                .setDescription('Confirm permanent deletion of all confessions')
+                .setRequired(true))),
 
     category: 'Community',
 
@@ -91,7 +98,7 @@ export default defineSlashCommand({
         }
 
         const subcommand = interaction.options.getSubcommand();
-        const adminOnly = ['setup', 'settings', 'enable', 'disable', 'user', 'delete'];
+        const adminOnly = ['setup', 'settings', 'enable', 'disable', 'user', 'delete', 'delete-all'];
 
         if (adminOnly.includes(subcommand) && !isAdministrator(interaction)) {
             return replyUserError(interaction, {
@@ -177,6 +184,58 @@ export default defineSlashCommand({
             });
         }
 
+        if (subcommand === 'delete-all') {
+            const confirmed = interaction.options.getBoolean('confirm', true);
+            if (!confirmed) {
+                return interaction.reply({
+                    content: 'No confessions were deleted. Run /confession delete-all again with confirm: True to proceed.',
+                    flags: MessageFlags.Ephemeral,
+                });
+            }
+
+            await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+            const records = await readConfessions(client, interaction.guildId);
+            let deletedPosts = 0;
+            let deletedThreads = 0;
+            let failed = 0;
+
+            for (const record of records) {
+                const channel = await client.channels.fetch(record.channelId).catch(() => null);
+                if (!channel) {
+                    failed++;
+                    continue;
+                }
+
+                if (record.threadId) {
+                    const thread = await channel.threads?.fetch(record.threadId).catch(() => null);
+                    if (thread) {
+                        try {
+                            await thread.delete('Administrator deleted all confessions');
+                            deletedThreads++;
+                        } catch {
+                            failed++;
+                        }
+                    }
+                }
+
+                const posted = channel.messages?.fetch
+                    ? await channel.messages.fetch(record.messageId).catch(() => null)
+                    : null;
+                if (posted) {
+                    try {
+                        await posted.delete();
+                        deletedPosts++;
+                    } catch {
+                        failed++;
+                    }
+                }
+            }
+
+            await saveConfessions(client, interaction.guildId, []);
+            return interaction.editReply({
+                content: `All stored confession records have been cleared. Deleted **${deletedPosts}** confession posts and **${deletedThreads}** discussion threads.${failed ? ` ${failed} item(s) could not be deleted; check the bot's channel permissions.` : ''} The confession numbering will continue from its previous number.`,
+            });
+        }
         if (subcommand === 'submit') {
             if (!confessionConfig.enabled || !confessionConfig.channelId) {
                 return replyUserError(interaction, {
