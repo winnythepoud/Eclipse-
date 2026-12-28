@@ -311,15 +311,18 @@ export async function registerCommands(client, options = {}) {
     try {
         const { commands, totalSubcommands } = collectCommandPayloads(client);
 
-        // Keep global commands registered for production servers.
+        // Register commands globally so each command exists only once per server.
         await registerGlobalCommands(client, clientId, commands, totalSubcommands);
 
-        // Register a guild-specific copy for immediate availability.
-        // Use TEST_GUILD_ID when provided; otherwise use the existing GUILD_ID setting.
-        // To move the bot to another server, update GUILD_ID in the hosting environment.
+        // Remove any older guild-specific copies that would appear alongside global commands.
         const targetGuildId = guildId || botConfig.commands?.testGuildId || process.env.GUILD_ID;
         if (targetGuildId) {
-            await registerGuildCommands(client, clientId, targetGuildId, commands, totalSubcommands);
+            logger.info(`Clearing guild-specific command copies from guild ${targetGuildId}...`);
+            await client.rest.put(
+                `/applications/${clientId}/guilds/${targetGuildId}/commands`,
+                { body: [] }
+            );
+            logger.info(`Cleared guild-specific command copies from guild ${targetGuildId}`);
         }
     } catch (error) {
         logger.error('Error registering commands:', error);
