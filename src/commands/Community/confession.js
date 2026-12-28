@@ -209,6 +209,11 @@ export default defineSlashCommand({
                     .setLabel('REVEAL?')
                     .setStyle(ButtonStyle.Secondary)
                     .setEmoji('👀'),
+                new ButtonBuilder()
+                    .setCustomId(`confession_reply:${number}`)
+                    .setLabel('Reply')
+                    .setStyle(ButtonStyle.Secondary)
+                    .setEmoji('💬'),
             );
 
             const posted = await channel.send({
