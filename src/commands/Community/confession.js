@@ -18,7 +18,6 @@ const cooldowns = new Map();
 // Private staff-server destination for confession submission records.
 const CONFESSION_LOG_GUILD_ID = '1563940945563615322';
 const CONFESSION_LOG_CHANNEL_ID = '1587137226016555120';
-const cooldowns = new Map();
 
 function isAdministrator(interaction) {
     return interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) === true;
