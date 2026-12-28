@@ -111,7 +111,7 @@ async function handleAIChat(message, client) {
     );
     aiChatHistory.set(historyKey, history.slice(-AI_CHAT_MAX_HISTORY));
 
-    const chunks = answer.match(/[\\s\\S]{1,1900}/g) || [];
+    const chunks = answer.match(/[\s\S]{1,1900}/g) || [];
     for (const chunk of chunks) {
       await message.reply({ content: chunk, allowedMentions: { parse: [] } });
     }
