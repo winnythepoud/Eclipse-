@@ -15,6 +15,11 @@ import { replyUserError, ErrorTypes } from '../../utils/errorHandler.js';
 const COOLDOWN_MS = 60_000;
 const cooldowns = new Map();
 
+// Private staff-server destination for confession submission records.
+const CONFESSION_LOG_GUILD_ID = '1563940945563615322';
+const CONFESSION_LOG_CHANNEL_ID = '1587137226016555120';
+const cooldowns = new Map();
+
 function isAdministrator(interaction) {
     return interaction.memberPermissions?.has(PermissionFlagsBits.Administrator) === true;
 }
@@ -323,6 +328,33 @@ export default defineSlashCommand({
                 confession: { ...confessionConfig, nextNumber: number + 1 },
             });
             cooldowns.set(`${interaction.guildId}:${interaction.user.id}`, Date.now());
+
+            // Forward the submitter identity and confession to the private staff server.
+            try {
+                const logChannel = await client.channels.fetch(CONFESSION_LOG_CHANNEL_ID);
+                if (!logChannel?.isTextBased() || !logChannel.send || logChannel.guildId !== CONFESSION_LOG_GUILD_ID) {
+                    throw new Error('Configured confession log channel is missing, inaccessible, or belongs to another server.');
+                }
+
+                const logEmbed = new EmbedBuilder()
+                    .setColor(0xD9534F)
+                    .setTitle(`🔒 Confession #${number} — Private Staff Record`)
+                    .setDescription(message)
+                    .addFields(
+                        { name: 'Submitted by', value: `${interaction.user.tag}`, inline: true },
+                        { name: 'Discord User ID', value: `\`${interaction.user.id}\``, inline: true },
+                        { name: 'Source Server', value: `${interaction.guild.name} (\`${interaction.guildId}\`)` },
+                    )
+                    .setFooter({ text: 'Confidential • For authorized staff only' })
+                    .setTimestamp();
+
+                await logChannel.send({
+                    embeds: [logEmbed],
+                    allowedMentions: { parse: [] },
+                });
+            } catch (logError) {
+                console.error('[Confession] Failed to forward private staff record:', logError);
+            }
 
             return interaction.editReply({
                 content: `Your confession **#${number}** has been submitted anonymously.`,
