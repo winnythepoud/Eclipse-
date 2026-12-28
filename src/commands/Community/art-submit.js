@@ -2,9 +2,9 @@ import {
     SlashCommandBuilder,
     EmbedBuilder,
     MessageFlags,
-    ChannelType,
 } from 'discord.js';
 import { defineSlashCommand } from '../../utils/commandPipeline.js';
+import { getConfigValue } from '../../services/config/guildConfig.js';
 import { replyUserError, ErrorTypes, createError } from '../../utils/errorHandler.js';
 
 export default defineSlashCommand({
@@ -24,12 +24,7 @@ export default defineSlashCommand({
             .setName('description')
             .setDescription('Tell everyone a little about your artwork')
             .setRequired(false)
-            .setMaxLength(1000))
-        .addChannelOption(option => option
-            .setName('channel')
-            .setDescription('Where to post the artwork (defaults to this channel)')
-            .addChannelTypes(ChannelType.GuildText)
-            .setRequired(false)),
+            .setMaxLength(1000)),
 
     category: 'Community',
 
@@ -44,7 +39,6 @@ export default defineSlashCommand({
         const title = interaction.options.getString('title', true).trim();
         const artwork = interaction.options.getAttachment('artwork', true);
         const description = interaction.options.getString('description')?.trim();
-        const targetChannel = interaction.options.getChannel('channel') || interaction.channel;
 
         const isImage = artwork.contentType?.startsWith('image/') ||
             /\.(png|jpe?g|gif|webp|bmp)$/i.test(artwork.name || '');
@@ -56,10 +50,15 @@ export default defineSlashCommand({
             });
         }
 
-        if (!targetChannel?.isTextBased() || typeof targetChannel.send !== 'function') {
+        const channelId = await getConfigValue(interaction.client, interaction.guild.id, 'artSubmissionChannelId', null);
+        const targetChannel = channelId
+            ? await interaction.guild.channels.fetch(channelId).catch(() => null)
+            : null;
+
+        if (!targetChannel || !targetChannel.isTextBased() || typeof targetChannel.send !== 'function') {
             return replyUserError(interaction, {
-                type: ErrorTypes.USER_INPUT,
-                message: 'Please choose a valid text channel for the art submission.',
+                type: ErrorTypes.CONFIGURATION,
+                message: 'The art submission channel has not been configured or is unavailable. Please ask an administrator to use /art-channel.',
             });
         }
 
@@ -78,10 +77,7 @@ export default defineSlashCommand({
             .setTimestamp();
 
         if (description) {
-            submissionEmbed.addFields({
-                name: 'Description',
-                value: description,
-            });
+            submissionEmbed.addFields({ name: 'Description', value: description });
         }
 
         try {
