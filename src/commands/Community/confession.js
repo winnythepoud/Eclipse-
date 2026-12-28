@@ -116,11 +116,31 @@ export default defineSlashCommand({
                 });
             }
 
+            // Lock thread chatting for members. Anonymous replies are sent by the bot
+            // through the Reply button, so members do not need Send Messages in Threads.
+            try {
+                await channel.permissionOverwrites.edit(interaction.guild.roles.everyone, {
+                    SendMessagesInThreads: false,
+                }, { reason: 'Keep confession replies anonymous; members must use the bot Reply button.' });
+
+                const botMember = interaction.guild.members.me
+                    || await interaction.guild.members.fetchMe();
+                await channel.permissionOverwrites.edit(botMember, {
+                    SendMessagesInThreads: true,
+                    ViewChannel: true,
+                }, { reason: 'Allow the confession bot to post anonymous thread replies.' });
+            } catch (error) {
+                return replyUserError(interaction, {
+                    type: ErrorTypes.PERMISSION,
+                    message: 'I could not lock thread chatting. Please give me Manage Channels permission, then run /confession setup again.',
+                });
+            }
+
             await updateGuildConfig(client, interaction.guildId, {
                 confession: { ...confessionConfig, channelId: channel.id, enabled: true },
             });
             return interaction.reply({
-                content: `Confession channel set to ${channel}. Submissions are now enabled.`,
+                content: `Confession channel set to ${channel}. Submissions are enabled, and normal member messages in confession threads are disabled. Members must use the 💬 Reply button for anonymous replies.`,
                 flags: MessageFlags.Ephemeral,
             });
         }
