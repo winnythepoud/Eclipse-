@@ -182,7 +182,7 @@ export default {
       const errorMessage = String(lastLogError?.message || lastLogError || 'Unknown delivery error').slice(0, 700);
       console.error('[Confession] PRIVATE STAFF RECORD DELIVERY FAILED after 3 attempts.', lastLogError?.stack || lastLogError);
       return interaction.editReply({
-        content: `Your confession **#${number}** was posted publicly, but the private staff record could not be delivered. Please contact a server administrator.\\n\\n**Delivery error:** \`${errorMessage.replace(/\`/g, "'")}\`${errorCode}`,
+        content: `Your confession **#${number}** was posted publicly, but the private staff record could not be delivered. Please contact a server administrator.\n\n**Delivery error:** \`${errorMessage.replace(/\`/g, "'")}\`${errorCode}`,
       });
     }
 
