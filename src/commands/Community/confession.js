@@ -328,51 +328,51 @@ export default defineSlashCommand({
             });
             cooldowns.set(`${interaction.guildId}:${interaction.user.id}`, Date.now());
 
-            // Forward the submitter identity and confession to the private staff server.
-            // Fetch the destination guild first, then fetch the channel from that guild.
-            // Retry transient Discord/API failures so rapid submissions are less likely to be lost.
+            // Forward a plain-text private staff record. This avoids requiring Embed Links
+            // and uses the bot's global channel cache/fetch path first.
             let logSent = false;
             let lastLogError = null;
             for (let attempt = 1; attempt <= 3 && !logSent; attempt++) {
                 try {
-                    const staffGuild = await client.guilds.fetch(CONFESSION_LOG_GUILD_ID);
-                    const logChannel = await staffGuild.channels.fetch(CONFESSION_LOG_CHANNEL_ID);
+                    let logChannel = client.channels.cache.get(CONFESSION_LOG_CHANNEL_ID)
+                        || await client.channels.fetch(CONFESSION_LOG_CHANNEL_ID).catch(() => null);
 
-                    if (!logChannel?.isTextBased() || !logChannel.send) {
-                        throw new Error('Configured private staff-record channel is missing or is not a text channel.');
-                    }
-                    if (logChannel.guildId !== CONFESSION_LOG_GUILD_ID) {
-                        throw new Error('Configured private staff-record channel belongs to a different server.');
+                    if (!logChannel) {
+                        const staffGuild = await client.guilds.fetch(CONFESSION_LOG_GUILD_ID);
+                        logChannel = await staffGuild.channels.fetch(CONFESSION_LOG_CHANNEL_ID);
                     }
 
-                    const logEmbed = new EmbedBuilder()
-                        .setColor(0xD9534F)
-                        .setTitle(`🔒 Confession #${number} — Private Staff Record`)
-                        .setDescription(message)
-                        .addFields(
-                            { name: 'Submitted by', value: `${interaction.user.tag}`, inline: true },
-                            { name: 'Discord User ID', value: `\`${interaction.user.id}\``, inline: true },
-                            { name: 'Source Server', value: `${interaction.guild.name} (\`${interaction.guildId}\`)` },
-                        )
-                        .setFooter({ text: 'Confidential • For authorized staff only' })
-                        .setTimestamp();
+                    if (!logChannel || logChannel.guildId !== CONFESSION_LOG_GUILD_ID || !logChannel.isTextBased() || !logChannel.send) {
+                        throw new Error(`Private log channel unavailable or invalid. Channel found: ${Boolean(logChannel)}; guild: ${logChannel?.guildId ?? 'none'}; expected guild: ${CONFESSION_LOG_GUILD_ID}`);
+                    }
 
+                    const safeMessage = message.replace(/@/g, '@​');
+                    const safeUserTag = interaction.user.tag.replace(/@/g, '@​');
+                    const safeGuildName = interaction.guild.name.replace(/@/g, '@​');
                     await logChannel.send({
-                        embeds: [logEmbed],
+                        content: [
+                            `🔒 **CONFIDENTIAL — CONFESSION #${number}**`,
+                            `**Confession:**`,
+                            safeMessage,
+                            '',
+                            `**Submitted by:** ${safeUserTag}`,
+                            `**Discord User ID:** ${interaction.user.id}`,
+                            `**Source Server:** ${safeGuildName} (${interaction.guildId})`,
+                            `**Submitted at:** <t:${Math.floor(Date.now() / 1000)}:F>`,
+                            '-# For authorized staff only.',
+                        ].join('\n'),
                         allowedMentions: { parse: [] },
                     });
                     logSent = true;
                 } catch (logError) {
                     lastLogError = logError;
-                    console.error(`[Confession] Private staff record attempt ${attempt}/3 failed:`, logError);
-                    if (attempt < 3) {
-                        await new Promise(resolve => setTimeout(resolve, attempt * 1500));
-                    }
+                    console.error(`[Confession] Private staff record attempt ${attempt}/3 failed:`, logError?.stack || logError);
+                    if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 1500));
                 }
             }
 
             if (!logSent) {
-                console.error('[Confession] Private staff record was not delivered after 3 attempts.', lastLogError);
+                console.error('[Confession] PRIVATE STAFF RECORD DELIVERY FAILED after 3 attempts.', lastLogError?.stack || lastLogError);
             }
 
             return interaction.editReply({
